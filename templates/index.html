@@ -1,0 +1,290 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Türkçe Metin Seslendirme</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .sonuc {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .sonuc.goster {
+            display: block;
+        }
+        
+        .sonuc h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .dosya-bilgi {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .indirme-linki {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+        
+        .indirme-linki:hover {
+            background: #5568d3;
+        }
+        
+        .hata {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .hata.goster {
+            display: block;
+        }
+        
+        .yukleniyor {
+            text-align: center;
+            color: #666;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .yukleniyor.goster {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Türkçe Metin Seslendirme</h1>
+        
+        <form id="seslendirForm">
+            <div class="form-group">
+                <label for="metin">Seslendirilecek Metin:</label>
+                <textarea id="metin" name="metin" placeholder="Buraya Türkçe metninizi yazın..." required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="voice_name">Ses Seçimi:</label>
+                <select id="voice_name" name="voice_name">
+                    <option value="Kore" selected>Kadın</option>
+                    <option value="Orus">Erkek</option>
+                </select>
+            </div>
+            
+            <button type="submit" id="seslendirBtn">Seslendir</button>
+        </form>
+        
+        <div class="yukleniyor" id="yukleniyor">
+            Ses oluşturuluyor, lütfen bekleyin...
+        </div>
+        
+        <div class="hata" id="hata"></div>
+        
+        <div class="sonuc" id="sonuc">
+            <h3>✅ Ses Dosyası Oluşturuldu</h3>
+            <div class="dosya-bilgi" id="dosyaBilgi"></div>
+            <audio id="audioPlayer" controls></audio>
+            <a id="indirmeLinki" class="indirme-linki" download>📥 Dosyayı İndir</a>
+        </div>
+    </div>
+    
+    <script>
+        const form = document.getElementById('seslendirForm');
+        const metinTextarea = document.getElementById('metin');
+        const seslendirBtn = document.getElementById('seslendirBtn');
+        const sonuc = document.getElementById('sonuc');
+        const hata = document.getElementById('hata');
+        const yukleniyor = document.getElementById('yukleniyor');
+        const dosyaBilgi = document.getElementById('dosyaBilgi');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const indirmeLinki = document.getElementById('indirmeLinki');
+        
+        const voiceSelect = document.getElementById('voice_name');
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const metin = metinTextarea.value.trim();
+            const voice_name = voiceSelect.value;
+            
+            if (!metin) {
+                hata.textContent = 'Lütfen metin girin.';
+                hata.classList.add('goster');
+                sonuc.classList.remove('goster');
+                return;
+            }
+            
+            // UI durumunu güncelle
+            seslendirBtn.disabled = true;
+            yukleniyor.classList.add('goster');
+            sonuc.classList.remove('goster');
+            hata.classList.remove('goster');
+            
+            try {
+                const response = await fetch('/seslendir', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ metin: metin, voice_name: voice_name })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.basari) {
+                    // Başarılı
+                    const dosyaYolu = data.dosya_yolu;
+                    dosyaBilgi.textContent = `Dosya adı: ${data.dosya_adi}`;
+                    audioPlayer.src = dosyaYolu;
+                    indirmeLinki.href = dosyaYolu;
+                    indirmeLinki.download = data.dosya_adi;
+                    
+                    sonuc.classList.add('goster');
+                    hata.classList.remove('goster');
+                } else {
+                    // Hata - sadece backend'den gelen hata mesajını göster
+                    hata.textContent = data.hata || 'Bir hata oluştu.';
+                    hata.classList.add('goster');
+                    sonuc.classList.remove('goster');
+                }
+            } catch (error) {
+                // Bağlantı hatalarında sadece basit mesaj göster
+                hata.textContent = 'Bağlantı hatası oluştu. Lütfen tekrar deneyin.';
+                hata.classList.add('goster');
+                sonuc.classList.remove('goster');
+            } finally {
+                seslendirBtn.disabled = false;
+                yukleniyor.classList.remove('goster');
+            }
+        });
+    </script>
+</body>
+</html>
+
